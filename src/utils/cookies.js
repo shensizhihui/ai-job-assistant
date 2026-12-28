@@ -13,14 +13,10 @@ function parseCookies(req) {
   }
   return out;
 }
-function sessionCookie(token, { ttlDays, secure }) {
-  const parts = [
-    `session=${token}`,
-    'HttpOnly',
-    'Path=/',
-    'SameSite=Lax',
-    `Max-Age=${ttlDays * 24 * 3600}`,
-  ];
+function sessionCookie(token, { ttlDays, secure, remember = true }) {
+  const parts = [`session=${token}`, 'HttpOnly', 'Path=/', 'SameSite=Lax'];
+  // 记住登录：30 天持久 cookie；不记住：会话 cookie，关浏览器即失效
+  if (remember) parts.push(`Max-Age=${30 * 24 * 3600}`);
   if (secure) parts.push('Secure');
   return parts.join('; ');
 }

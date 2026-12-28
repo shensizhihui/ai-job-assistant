@@ -1,94 +1,139 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AI 求职助手</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <header>
-      <h1>AI 求职助手</h1>
-      <div id="userBar"></div>
-    </header>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 求职助手</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-mode">
+<header id="appHeader" hidden>
+  <h1>AI 求职助手</h1>
+  <div id="userBar"></div>
+</header>
 
-    <main>
-      <!-- 登录注册 -->
-      <section id="authView" class="card">
-        <h2>登录 / 注册</h2>
-        <p class="muted">注册后上传简历，AI 分析存档并自动匹配推荐岗位。简历内容仅本人可见。</p>
-        <input id="email" type="email" placeholder="邮箱" autocomplete="email" />
-        <input
-          id="password"
-          type="password"
-          placeholder="密码（至少 8 位）"
-          autocomplete="current-password"
-        />
-        <div class="row">
-          <button id="loginBtn">登录</button>
-          <button id="registerBtn" class="secondary">注册</button>
-        </div>
-        <p id="authMsg" class="msg"></p>
-      </section>
-
-      <!-- 主界面 -->
-      <div id="appView" hidden>
-        <nav class="tabs">
-          <button data-tab="dashboard" class="active">仪表盘</button>
-          <button data-tab="resume">我的简历</button>
-          <button data-tab="jobs">岗位推荐</button>
-          <button data-tab="optimize">简历优化</button>
-        </nav>
-
-        <section id="tab-dashboard" class="tab card"></section>
-
-        <section id="tab-resume" class="tab card" hidden>
-          <h2>上传简历</h2>
-          <p class="muted">
-            支持 PDF / Word(.docx) / TXT，或直接粘贴文本。AI 将解析为结构化档案并存档。
-          </p>
-          <div class="row">
-            <input id="resumeFile" type="file" accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp" />
-            <button id="uploadBtn">上传并分析</button>
-          </div>
-          <textarea id="resumeText" rows="8" placeholder="或在此粘贴简历文本…"></textarea>
-          <button id="pasteBtn">提交文本并分析</button>
-          <p id="resumeMsg" class="msg"></p>
-          <h3>存档版本</h3>
-          <div id="resumeList"></div>
-          <h3>最新档案（可编辑）</h3>
-          <div id="profileView"></div>
-        </section>
-
-        <section id="tab-jobs" class="tab card" hidden>
-          <div class="row between">
-            <h2>岗位推荐</h2>
-            <button id="refreshJobsBtn" class="secondary">刷新岗位源</button>
-          </div>
-          <div class="row">
-            <input id="jobSearch" placeholder="搜索公司 / 岗位 / 技能" />
-            <select id="jobStateFilter">
-              <option value="">全部状态</option>
-              <option value="saved">已收藏</option>
-              <option value="applied">已投递</option>
-              <option value="ignored">不感兴趣</option>
-            </select>
-          </div>
-          <p id="jobsMsg" class="msg"></p>
-          <div id="jobList"></div>
-        </section>
-
-        <section id="tab-optimize" class="tab card" hidden>
-          <h2>针对 JD 优化简历</h2>
-          <p class="muted">选择一个推荐岗位，或粘贴岗位 JD，AI 给出优化建议与优化版简历。</p>
-          <select id="optimizeJob"></select>
-          <textarea id="jdText" rows="6" placeholder="或在此粘贴岗位 JD…"></textarea>
-          <button id="optimizeBtn">生成优化建议</button>
-          <div id="optimizeResult"></div>
-        </section>
+<main>
+  <!-- 登录 / 注册 -->
+  <section id="authView" class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-logo">AI</div>
+        <h1>AI 求职助手</h1>
+        <p>上传简历，AI 分析存档，自动匹配推荐岗位，<br>并针对目标 JD 优化简历。</p>
+        <ul class="auth-points">
+          <li>简历智能解析与多版本存档</li>
+          <li>岗位四维匹配打分与差距分析</li>
+          <li>按 JD 生成优化建议与优化版简历</li>
+        </ul>
+        <p class="auth-privacy">账号数据相互隔离，简历内容仅本人可见。</p>
       </div>
-    </main>
 
-    <script src="app.js"></script>
-  </body>
+      <div class="auth-panel">
+        <div class="auth-tabs" role="tablist">
+          <button id="tabLogin" class="auth-tab active" role="tab" aria-selected="true">登录</button>
+          <button id="tabRegister" class="auth-tab" role="tab" aria-selected="false">注册</button>
+          <span class="auth-tab-bar"></span>
+        </div>
+
+        <form id="authForm" novalidate>
+          <label class="field">
+            <span>邮箱</span>
+            <input id="email" type="email" placeholder="you@example.com" autocomplete="email" inputmode="email">
+            <small class="field-err" id="emailErr"></small>
+          </label>
+
+          <label class="field">
+            <span>密码</span>
+            <span class="pw-wrap">
+              <input id="password" type="password" placeholder="至少 8 位" autocomplete="current-password">
+              <button type="button" class="pw-eye" id="pwEye" aria-label="显示密码">显示</button>
+            </span>
+            <span class="pw-meter" id="pwMeter" hidden><i></i><i></i><i></i><i></i></span>
+            <small class="field-hint" id="pwHint"></small>
+            <small class="field-err" id="passwordErr"></small>
+          </label>
+
+          <label class="field" id="confirmField" hidden>
+            <span>确认密码</span>
+            <span class="pw-wrap">
+              <input id="confirmPassword" type="password" placeholder="再次输入密码" autocomplete="new-password">
+              <button type="button" class="pw-eye" id="confirmEye" aria-label="显示确认密码">显示</button>
+            </span>
+            <small class="field-err" id="confirmErr"></small>
+          </label>
+
+          <div class="auth-row">
+            <label class="remember">
+              <input type="checkbox" id="remember" checked>
+              <span>记住登录状态（30 天）</span>
+            </label>
+            <span class="auth-switch" id="authSwitch">没有账号？<a href="#" id="switchLink">去注册</a></span>
+          </div>
+
+          <p id="authMsg" class="auth-msg" role="alert"></p>
+          <button id="authSubmit" class="auth-submit" type="submit">登录</button>
+          <p class="auth-foot">使用邮箱注册即可开始，无需手机号。</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- 主界面 -->
+  <div id="appView" hidden>
+    <nav class="tabs">
+      <button data-tab="dashboard" class="active">仪表盘</button>
+      <button data-tab="resume">我的简历</button>
+      <button data-tab="jobs">岗位推荐</button>
+      <button data-tab="optimize">简历优化</button>
+    </nav>
+
+    <section id="tab-dashboard" class="tab card"></section>
+
+    <section id="tab-resume" class="tab card" hidden>
+      <h2>上传简历</h2>
+      <p class="muted">支持 PDF / Word(.docx) / TXT，或直接粘贴文本。AI 将解析为结构化档案并存档。</p>
+      <div class="row">
+        <input id="resumeFile" type="file" accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp">
+        <button id="uploadBtn">上传并分析</button>
+      </div>
+      <textarea id="resumeText" rows="8" placeholder="或在此粘贴简历文本…"></textarea>
+      <button id="pasteBtn">提交文本并分析</button>
+      <p id="resumeMsg" class="msg"></p>
+      <h3>存档版本</h3>
+      <div id="resumeList"></div>
+      <h3>最新档案（可编辑）</h3>
+      <div id="profileView"></div>
+    </section>
+
+    <section id="tab-jobs" class="tab card" hidden>
+      <div class="row between">
+        <h2>岗位推荐</h2>
+        <button id="refreshJobsBtn" class="secondary">刷新岗位源</button>
+      </div>
+      <div class="row">
+        <input id="jobSearch" placeholder="搜索公司 / 岗位 / 技能">
+        <select id="jobStateFilter">
+          <option value="">全部状态</option>
+          <option value="saved">已收藏</option>
+          <option value="applied">已投递</option>
+          <option value="ignored">不感兴趣</option>
+        </select>
+      </div>
+      <p id="jobsMsg" class="msg"></p>
+      <div id="jobList"></div>
+    </section>
+
+    <section id="tab-optimize" class="tab card" hidden>
+      <h2>针对 JD 优化简历</h2>
+      <p class="muted">选择一个推荐岗位，或粘贴岗位 JD，AI 给出优化建议与优化版简历。</p>
+      <select id="optimizeJob"></select>
+      <textarea id="jdText" rows="6" placeholder="或在此粘贴岗位 JD…"></textarea>
+      <button id="optimizeBtn">生成优化建议</button>
+      <div id="optimizeResult"></div>
+    </section>
+  </div>
+</main>
+
+<script src="app.js"></script>
+</body>
 </html>

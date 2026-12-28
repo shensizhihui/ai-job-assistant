@@ -9,13 +9,15 @@ function createAuthRouter({ authService, config, authLimiter }) {
   const cookieOpts = { ttlDays: config.SESSION_TTL_DAYS, secure: config.COOKIE_SECURE };
 
   router.post('/register', authLimiter, validate(credentials), (req, res) => {
-    const { email, token } = authService.register(req.body.email, req.body.password);
-    res.setHeader('Set-Cookie', sessionCookie(token, cookieOpts));
+    const { email, token, remember } = authService.register(
+      req.body.email, req.body.password, req.body.remember !== false);
+    res.setHeader('Set-Cookie', sessionCookie(token, { ...cookieOpts, remember }));
     res.json({ ok: true, email });
   });
   router.post('/login', authLimiter, validate(credentials), (req, res) => {
-    const { email, token } = authService.login(req.body.email, req.body.password);
-    res.setHeader('Set-Cookie', sessionCookie(token, cookieOpts));
+    const { email, token, remember } = authService.login(
+      req.body.email, req.body.password, req.body.remember !== false);
+    res.setHeader('Set-Cookie', sessionCookie(token, { ...cookieOpts, remember }));
     res.json({ ok: true, email });
   });
   router.post('/logout', (req, res) => {

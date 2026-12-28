@@ -3,6 +3,7 @@ const { z } = require('zod');
 const credentials = z.object({
   email: z.string().trim().email('邮箱格式不正确').max(254),
   password: z.string().min(8, '密码至少 8 位').max(128),
+  remember: z.boolean().optional(),
 });
 const resumeText = z.object({
   title: z.string().trim().max(200).optional(),

@@ -11,55 +11,143 @@ async function api(path, opts = {}) {
   if (!res.ok) throw new Error(data.error || `请求失败 ${res.status}`);
   return data;
 }
-const esc = (s) =>
-  String(s ?? '').replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
-  );
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
+  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// ---------- 鉴权 ----------
-async function auth(path) {
-  try {
-    await api(path, {
-      method: 'POST',
-      body: JSON.stringify({ email: $('email').value, password: $('password').value }),
-    });
-    await boot();
-  } catch (e) {
-    $('authMsg').textContent = e.message;
-  }
+// ---------- 鉴权（登录 / 注册页） ----------
+let authMode = 'login';
+const emailOk = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim());
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const reg = mode === 'register';
+  $('tabLogin').classList.toggle('active', !reg);
+  $('tabRegister').classList.toggle('active', reg);
+  $('tabLogin').setAttribute('aria-selected', String(!reg));
+  $('tabRegister').setAttribute('aria-selected', String(reg));
+  document.querySelector('.auth-tabs').classList.toggle('register', reg);
+  $('confirmField').hidden = !reg;
+  $('pwMeter').hidden = !reg;
+  $('password').autocomplete = reg ? 'new-password' : 'current-password';
+  $('password').placeholder = reg ? '至少 8 位，建议字母+数字' : '请输入密码';
+  $('authSubmit').textContent = reg ? '注册并进入' : '登录';
+  $('authSwitch').innerHTML = reg
+    ? '已有账号？<a href="#" id="switchLink">去登录</a>'
+    : '没有账号？<a href="#" id="switchLink">去注册</a>';
+  $('switchLink').onclick = (e) => { e.preventDefault(); setAuthMode(reg ? 'login' : 'register'); };
+  showAuthMsg('');
+  updatePwHint();
 }
-$('loginBtn').onclick = () => auth('/api/login');
-$('registerBtn').onclick = () => auth('/api/register');
+$('tabLogin').onclick = () => setAuthMode('login');
+$('tabRegister').onclick = () => setAuthMode('register');
+
+function showAuthMsg(text, type = 'error') {
+  const el = $('authMsg');
+  el.textContent = text;
+  el.className = 'auth-msg' + (text ? ` show ${type}` : '');
+}
+function fieldError(inputId, errId, text) {
+  $(inputId).classList.toggle('invalid', !!text);
+  const el = $(errId);
+  el.textContent = text || '';
+  el.classList.toggle('show', !!text);
+  return !text;
+}
+function pwStrength(pw) {
+  let s = 0;
+  if (pw.length >= 8) s++;
+  if (pw.length >= 12) s++;
+  if (/[a-zA-Z]/.test(pw) && /\d/.test(pw)) s++;
+  if (/[^a-zA-Z0-9]/.test(pw)) s++;
+  return s;
+}
+function updatePwHint() {
+  if (authMode !== 'register') { $('pwHint').textContent = ''; return; }
+  const pw = $('password').value;
+  const s = pwStrength(pw);
+  $('pwMeter').className = 'pw-meter' + (pw ? ` s${Math.max(s, 1)}` : '');
+  $('pwHint').textContent = !pw ? '至少 8 位，字母+数字更安全'
+    : ['太短，至少 8 位', '较弱', '一般', '较强', '很强'][s] + (pw.length >= 8 ? '' : '，还差 ' + (8 - pw.length) + ' 位');
+}
+$('password').addEventListener('input', updatePwHint);
+$('email').addEventListener('input', () => fieldError('email', 'emailErr', ''));
+$('confirmPassword').addEventListener('input', () => fieldError('confirmPassword', 'confirmErr', ''));
+
+function eyeToggle(inputId, btnId) {
+  $(btnId).onclick = () => {
+    const input = $(inputId);
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    $(btnId).textContent = show ? '隐藏' : '显示';
+    input.focus();
+  };
+}
+eyeToggle('password', 'pwEye');
+eyeToggle('confirmPassword', 'confirmEye');
+
+$('authForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('email').value.trim();
+  const password = $('password').value;
+  let ok = fieldError('email', 'emailErr', emailOk(email) ? '' : '请输入正确的邮箱地址');
+  ok = fieldError('password', 'passwordErr',
+    password.length >= 8 ? '' : '密码至少 8 位') && ok;
+  if (authMode === 'register') {
+    ok = fieldError('confirmPassword', 'confirmErr',
+      $('confirmPassword').value === password ? '' : '两次输入的密码不一致') && ok;
+  }
+  if (!ok) { showAuthMsg('请检查标红的填写项'); return; }
+  const btn = $('authSubmit');
+  btn.disabled = true;
+  btn.textContent = authMode === 'register' ? '注册中…' : '登录中…';
+  try {
+    await api(authMode === 'register' ? '/api/register' : '/api/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, remember: $('remember').checked }),
+    });
+    showAuthMsg(authMode === 'register' ? '注册成功，正在进入…' : '登录成功，正在进入…', 'success');
+    await boot();
+  } catch (err) {
+    const friendly = /已注册/.test(err.message) ? '该邮箱已注册，请直接登录'
+      : /邮箱或密码错误/.test(err.message) ? '邮箱或密码错误，请检查后重试'
+      : err.message;
+    showAuthMsg(friendly);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = authMode === 'register' ? '注册并进入' : '登录';
+  }
+});
 
 async function boot() {
   const { user, aiEnabled } = await api('/api/me');
   if (!user) {
-    $('authView').hidden = false;
-    $('appView').hidden = true;
+    document.body.classList.add('auth-mode');
+    $('appHeader').hidden = true;
+    $('authView').hidden = false; $('appView').hidden = true;
     $('userBar').innerHTML = '';
     return;
   }
-  $('authView').hidden = true;
-  $('appView').hidden = false;
+  document.body.classList.remove('auth-mode');
+  $('appHeader').hidden = false;
+  $('authView').hidden = true; $('appView').hidden = false;
   $('userBar').innerHTML = `${esc(user.email)} ${aiEnabled ? '' : '· 本地解析模式'}
     <button class="small secondary" id="logoutBtn">退出</button>`;
   $('logoutBtn').onclick = async () => {
     await api('/api/logout', { method: 'POST' });
+    $('password').value = ''; $('confirmPassword').value = '';
+    setAuthMode('login');
+    showAuthMsg('已退出登录', 'success');
     boot();
   };
   await Promise.all([loadDashboard(), loadResumes(), loadJobs()]);
 }
+setAuthMode('login');
 
 // ---------- 页签 ----------
 document.querySelectorAll('.tabs button').forEach((btn) => {
   btn.onclick = () => {
-    document
-      .querySelectorAll('.tabs button')
-      .forEach((b) => b.classList.toggle('active', b === btn));
-    document.querySelectorAll('.tab').forEach((t) => {
-      t.hidden = t.id !== `tab-${btn.dataset.tab}`;
-    });
+    document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.tab').forEach((t) => { t.hidden = t.id !== `tab-${btn.dataset.tab}`; });
   };
 });
 
@@ -69,12 +157,9 @@ async function loadDashboard() {
   const p = d.profile || {};
   $('tab-dashboard').innerHTML = `
     <h2>仪表盘</h2>
-    ${
-      d.hasResume
-        ? `<p class="muted">档案：${esc(p.years ?? '—')} 年经验 · 技能 ${(p.skills || []).map(esc).join('、') || '—'}
+    ${d.hasResume ? `<p class="muted">档案：${esc(p.years ?? '—')} 年经验 · 技能 ${(p.skills || []).map(esc).join('、') || '—'}
       · 期望 ${esc(p.expectedSalaryK ?? '—')}K · ${esc(p.city || '城市未填')}</p>`
-        : '<p class="muted">尚未上传简历，先到「我的简历」上传，推荐会按你的档案匹配。</p>'
-    }
+      : '<p class="muted">尚未上传简历，先到「我的简历」上传，推荐会按你的档案匹配。</p>'}
     <div class="stats">
       <div class="stat"><b>${d.totalJobs}</b>在招岗位</div>
       <div class="stat"><b>${d.strongMatches}</b>强匹配（≥70 分）</div>
@@ -82,22 +167,15 @@ async function loadDashboard() {
       <div class="stat"><b>${d.states.applied || 0}</b>已投递</div>
     </div>
     <h3>薪资分布（上限）</h3>
-    <p>${Object.entries(d.salaryBuckets)
-      .map(([k, v]) => `${k}：${v} 个`)
-      .join('　')}</p>`;
+    <p>${Object.entries(d.salaryBuckets).map(([k, v]) => `${k}：${v} 个`).join('　')}</p>`;
 }
 
 // ---------- 简历 ----------
 async function loadResumes() {
   const list = await api('/api/resumes');
-  $('resumeList').innerHTML = list.length
-    ? list
-        .map(
-          (r) => `
+  $('resumeList').innerHTML = list.length ? list.map((r) => `
     <div class="job"><b>${esc(r.title)}</b> <span class="muted">${esc(r.created_at)} · ${esc(r.source)}</span>
-      <button class="small secondary" onclick="deleteResume(${r.id})">删除</button></div>`,
-        )
-        .join('')
+      <button class="small secondary" onclick="deleteResume(${r.id})">删除</button></div>`).join('')
     : '<p class="muted">暂无存档</p>';
   const latest = list[0];
   if (latest) {
@@ -124,22 +202,17 @@ window.deleteResume = async (id) => {
   await Promise.all([loadResumes(), loadDashboard(), loadJobs()]);
 };
 window.saveProfile = async (id) => {
-  const p = {
-    ...window._latestProfile,
+  const p = { ...window._latestProfile,
     years: Number($('editYears').value) || null,
     expectedSalaryK: Number($('editSalary').value) || null,
-    city: $('editCity').value,
-  };
+    city: $('editCity').value };
   await api(`/api/resumes/${id}/profile`, { method: 'PUT', body: JSON.stringify(p) });
   await Promise.all([loadResumes(), loadDashboard(), loadJobs()]);
 };
 
 $('uploadBtn').onclick = async () => {
   const file = $('resumeFile').files[0];
-  if (!file) {
-    $('resumeMsg').textContent = '请先选择文件';
-    return;
-  }
+  if (!file) { $('resumeMsg').textContent = '请先选择文件'; return; }
   const form = new FormData();
   form.append('file', file);
   try {
@@ -148,21 +221,16 @@ $('uploadBtn').onclick = async () => {
     if (!res.ok) throw new Error(data.error || '上传失败');
     $('resumeMsg').textContent = '分析完成，已存档。';
     await Promise.all([loadResumes(), loadDashboard(), loadJobs()]);
-  } catch (e) {
-    $('resumeMsg').textContent = e.message;
-  }
+  } catch (e) { $('resumeMsg').textContent = e.message; }
 };
 $('pasteBtn').onclick = async () => {
   try {
     await api('/api/resumes/text', {
-      method: 'POST',
-      body: JSON.stringify({ text: $('resumeText').value }),
+      method: 'POST', body: JSON.stringify({ text: $('resumeText').value }),
     });
     $('resumeMsg').textContent = '分析完成，已存档。';
     await Promise.all([loadResumes(), loadDashboard(), loadJobs()]);
-  } catch (e) {
-    $('resumeMsg').textContent = e.message;
-  }
+  } catch (e) { $('resumeMsg').textContent = e.message; }
 };
 
 // ---------- 岗位 ----------
@@ -170,28 +238,17 @@ async function loadJobs() {
   const { hasResume, jobs } = await api('/api/jobs/recommended');
   allJobs = jobs;
   $('jobsMsg').textContent = hasResume ? '' : '尚未上传简历，匹配分仅供参考。';
-  $('optimizeJob').innerHTML =
-    '<option value="">选择岗位（或下方粘贴 JD）</option>' +
-    jobs
-      .map(
-        (j) =>
-          `<option value="${j.id}">${esc(j.company)} · ${esc(j.title)}（${j.score} 分）</option>`,
-      )
-      .join('');
+  $('optimizeJob').innerHTML = '<option value="">选择岗位（或下方粘贴 JD）</option>' +
+    jobs.map((j) => `<option value="${j.id}">${esc(j.company)} · ${esc(j.title)}（${j.score} 分）</option>`).join('');
   renderJobs();
 }
 function renderJobs() {
   const kw = $('jobSearch').value.toLowerCase();
   const state = $('jobStateFilter').value;
-  const list = allJobs.filter(
-    (j) =>
-      (!state || j.state === state) &&
-      (!kw || `${j.company} ${j.title} ${j.skills.join(' ')}`.toLowerCase().includes(kw)),
-  );
-  $('jobList').innerHTML = list.length
-    ? list
-        .map(
-          (j) => `
+  const list = allJobs.filter((j) =>
+    (!state || j.state === state) &&
+    (!kw || `${j.company} ${j.title} ${j.skills.join(' ')}`.toLowerCase().includes(kw)));
+  $('jobList').innerHTML = list.length ? list.map((j) => `
     <div class="job">
       <span class="score">${j.score} 分</span>
       <h4>${esc(j.title)}</h4>
@@ -208,10 +265,7 @@ function renderJobs() {
         <button class="small secondary" onclick="setState(${j.id},'ignored')">不感兴趣</button>
         ${j.state ? `<span class="tag">${{ saved: '已收藏', applied: '已投递', ignored: '不感兴趣' }[j.state]}</span>` : ''}
       </div>
-    </div>`,
-        )
-        .join('')
-    : '<p class="muted">没有符合条件的岗位</p>';
+    </div>`).join('') : '<p class="muted">没有符合条件的岗位</p>';
 }
 window.setState = async (id, state) => {
   await api(`/api/jobs/${id}/state`, { method: 'POST', body: JSON.stringify({ state }) });
@@ -224,9 +278,7 @@ $('refreshJobsBtn').onclick = async () => {
     const r = await api('/api/jobs/refresh', { method: 'POST' });
     $('jobsMsg').textContent = r.note || `已新增 ${r.added} 个岗位`;
     await loadJobs();
-  } catch (e) {
-    $('jobsMsg').textContent = e.message;
-  }
+  } catch (e) { $('jobsMsg').textContent = e.message; }
 };
 
 // ---------- 优化 ----------
