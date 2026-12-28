@@ -4,17 +4,21 @@
 ![Node](https://img.shields.io/badge/node-%3E%3D22-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-一个可自部署的 Web 项目：用户注册登录后上传简历，AI 解析为结构化档案并存档，
+一个可自部署的 Web 项目：用户邮箱注册登录后上传简历，AI 解析为结构化档案并存档，
 系统自动匹配推荐岗位（匹配打分、理由、差距、来源链接），并可针对目标岗位 JD
 生成简历优化建议与优化版简历。
+
+**在线体验**：https://ai-job-assistant.ai-job-assistant-app.workers.dev
+（Cloudflare Workers + D1 部署，邮箱注册即可使用；演示站未配置 AI key，走本地规则解析）
 
 > 内置岗位与测试数据全部为**虚构示例**并已标注；配置外部岗位源后才显示真实岗位。
 > 本项目不含任何真实个人信息。
 
 ## 功能
 
-- **登录注册**：邮箱 + 密码（scrypt 加盐哈希），HttpOnly 会话 Cookie（带过期），
-  登录接口独立限流，用户数据按账号隔离。
+- **登录注册**：正式登录注册页（黑金高级风、登录/注册双 Tab），邮箱注册 +
+  密码（scrypt 加盐哈希），邮箱格式校验、密码强度提示、记住登录状态，
+  HttpOnly 会话 Cookie（带过期），登录接口独立限流，用户数据按账号隔离。
 - **简历分析存档**：上传 PDF / Word(.docx) / TXT 或粘贴文本，AI 解析为结构化档案
   （技能、年限、期望薪资/城市、量化成果、优势、差距、市场定位、建议岗位与薪资带），
   档案可编辑、多版本存档。图片简历提示走 OCR 或粘贴文本。
@@ -40,6 +44,13 @@ npm start              # http://localhost:3000
 ```
 
 开发模式（文件变更自动重启）：`npm run dev`
+
+## Cloudflare 部署
+
+演示站即 Cloudflare Workers + D1 版本：单 Worker 托管前端与 `/api/*`，
+D1 存用户、简历、岗位与状态数据。部署要点：创建 D1 数据库并执行建表迁移、
+上传 Worker 并绑定 D1（binding 名 `DB`）、启用 workers.dev 子域；
+`AI_API_KEY` 等敏感配置用 secret 注入，未配置时自动本地规则降级。
 
 ## Docker 部署
 
