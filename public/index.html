@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 求职助手</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>AI 求职助手</h1>
+  <div id="userBar"></div>
+</header>
+
+<main>
+  <!-- 登录注册 -->
+  <section id="authView" class="card">
+    <h2>登录 / 注册</h2>
+    <p class="muted">注册后上传简历，AI 分析存档并自动匹配推荐岗位。简历内容仅本人可见。</p>
+    <input id="email" type="email" placeholder="邮箱" autocomplete="email">
+    <input id="password" type="password" placeholder="密码（至少 8 位）" autocomplete="current-password">
+    <div class="row">
+      <button id="loginBtn">登录</button>
+      <button id="registerBtn" class="secondary">注册</button>
+    </div>
+    <p id="authMsg" class="msg"></p>
+  </section>
+
+  <!-- 主界面 -->
+  <div id="appView" hidden>
+    <nav class="tabs">
+      <button data-tab="dashboard" class="active">仪表盘</button>
+      <button data-tab="resume">我的简历</button>
+      <button data-tab="jobs">岗位推荐</button>
+      <button data-tab="optimize">简历优化</button>
+    </nav>
+
+    <section id="tab-dashboard" class="tab card"></section>
+
+    <section id="tab-resume" class="tab card" hidden>
+      <h2>上传简历</h2>
+      <p class="muted">支持 PDF / Word(.docx) / TXT，或直接粘贴文本。AI 将解析为结构化档案并存档。</p>
+      <div class="row">
+        <input id="resumeFile" type="file" accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp">
+        <button id="uploadBtn">上传并分析</button>
+      </div>
+      <textarea id="resumeText" rows="8" placeholder="或在此粘贴简历文本…"></textarea>
+      <button id="pasteBtn">提交文本并分析</button>
+      <p id="resumeMsg" class="msg"></p>
+      <h3>存档版本</h3>
+      <div id="resumeList"></div>
+      <h3>最新档案（可编辑）</h3>
+      <div id="profileView"></div>
+    </section>
+
+    <section id="tab-jobs" class="tab card" hidden>
+      <div class="row between">
+        <h2>岗位推荐</h2>
+        <button id="refreshJobsBtn" class="secondary">刷新岗位源</button>
+      </div>
+      <div class="row">
+        <input id="jobSearch" placeholder="搜索公司 / 岗位 / 技能">
+        <select id="jobStateFilter">
+          <option value="">全部状态</option>
+          <option value="saved">已收藏</option>
+          <option value="applied">已投递</option>
+          <option value="ignored">不感兴趣</option>
+        </select>
+      </div>
+      <p id="jobsMsg" class="msg"></p>
+      <div id="jobList"></div>
+    </section>
+
+    <section id="tab-optimize" class="tab card" hidden>
+      <h2>针对 JD 优化简历</h2>
+      <p class="muted">选择一个推荐岗位，或粘贴岗位 JD，AI 给出优化建议与优化版简历。</p>
+      <select id="optimizeJob"></select>
+      <textarea id="jdText" rows="6" placeholder="或在此粘贴岗位 JD…"></textarea>
+      <button id="optimizeBtn">生成优化建议</button>
+      <div id="optimizeResult"></div>
+    </section>
+  </div>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

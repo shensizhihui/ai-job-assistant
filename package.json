@@ -1,0 +1,1 @@
+{"dependencies":{"express":"^4.19.2","mammoth":"^1.8.0","multer":"^2.5.0","pdf-parse":"^1.1.1"},"description":"AI 求职助手：简历分析存档、岗位自动匹配推荐、针对 JD 的简历优化","engines":{"node":">=22"},"license":"MIT","main":"server.js","name":"ai-job-assistant","scripts":{"dev":"node --watch server.js","start":"node server.js"},"type":"commonjs","version":"1.0.0"}
