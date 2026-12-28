@@ -1,0 +1,53 @@
+'use strict';
+/** 本地规则解析使用的技能词典（降级模式与 JD 关键词提取共用）。 */
+const SKILL_DICT = [
+  'JavaScript',
+  'TypeScript',
+  'React',
+  'Vue',
+  'Node.js',
+  'Python',
+  'Java',
+  'Go',
+  'Rust',
+  'SQL',
+  'MySQL',
+  'PostgreSQL',
+  'Redis',
+  'MongoDB',
+  'Elasticsearch',
+  'Kafka',
+  'Spark',
+  'Docker',
+  'Kubernetes',
+  'AWS',
+  'Linux',
+  'Git',
+  'CI/CD',
+  '机器学习',
+  '深度学习',
+  'NLP',
+  '计算机视觉',
+  '大模型',
+  'LLM',
+  'RAG',
+  'Agent',
+  'Prompt Engineering',
+  '微调',
+  'SFT',
+  'PyTorch',
+  'TensorFlow',
+  '数据分析',
+  'BI',
+  '产品设计',
+  '项目管理',
+  '用户增长',
+  'A/B测试',
+  'Figma',
+  'Axure',
+];
+function extractSkills(text) {
+  const lower = String(text || '').toLowerCase();
+  return SKILL_DICT.filter((s) => lower.includes(s.toLowerCase()));
+}
+module.exports = { SKILL_DICT, extractSkills };

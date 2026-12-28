@@ -1,1 +1,48 @@
-{"dependencies":{"express":"^4.19.2","mammoth":"^1.8.0","multer":"^2.5.0","pdf-parse":"^1.1.1"},"description":"AI 求职助手：简历分析存档、岗位自动匹配推荐、针对 JD 的简历优化","engines":{"node":">=22"},"license":"MIT","main":"server.js","name":"ai-job-assistant","scripts":{"dev":"node --watch server.js","start":"node server.js"},"type":"commonjs","version":"1.0.0"}
+{
+  "name": "ai-job-assistant",
+  "version": "1.1.0",
+  "description": "AI 求职助手：简历分析存档、岗位自动匹配推荐、针对 JD 的简历优化",
+  "main": "server.js",
+  "type": "commonjs",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "test:integration": "node --test \"tests/integration/*.test.js\"",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "keywords": [
+    "ai",
+    "job-search",
+    "resume",
+    "agent",
+    "rag",
+    "express",
+    "sqlite"
+  ],
+  "dependencies": {
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "mammoth": "^1.8.0",
+    "multer": "^2.5.0",
+    "pdf-parse": "^1.1.1",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "supertest": "^7.3.2"
+  }
+}
